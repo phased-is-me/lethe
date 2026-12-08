@@ -11,11 +11,14 @@ import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.List;
 
 /** Главный экран: список всех заметок с датой и временем. */
 public class MainActivity extends Activity {
+
+    private static final String ACTION_NEW_ENTRY = "app.lethe.action.NEW_ENTRY";
 
     private NoteStore store;
     private LinearLayout list;
@@ -37,6 +40,9 @@ public class MainActivity extends Activity {
 
         View fab = findViewById(R.id.fab);
         fab.setOnClickListener(v -> startActivity(new Intent(this, WriteActivity.class)));
+        if (savedInstanceState == null && ACTION_NEW_ENTRY.equals(getIntent().getAction())) {
+            startActivity(new Intent(this, WriteActivity.class));
+        }
 
         View root = findViewById(R.id.root);
         View scroll = findViewById(R.id.scroll);
@@ -75,10 +81,12 @@ public class MainActivity extends Activity {
             TextView preview = item.findViewById(R.id.preview);
             TextView meta = item.findViewById(R.id.meta);
 
-            String text = note.text.trim().replaceAll("\\s+", " ");
+            String text = note.text == null ? getString(R.string.read_failed)
+                    : note.text.trim().replaceAll("\\s+", " ");
             if (text.length() > 240) text = text.substring(0, 240);
             preview.setText(text);
-            meta.setText(Ui.formatWhen(note.id) + "  ·  " + Ui.words(Ui.countWords(note.text)));
+            String date = Ui.formatWhen(note.id);
+            meta.setText(note.text == null ? date : date + "  ·  " + Ui.words(Ui.countWords(note.text)));
 
             item.setOnClickListener(v -> startActivity(
                     new Intent(this, NoteActivity.class).putExtra(NoteActivity.EXTRA_ID, note.id)));
@@ -96,7 +104,9 @@ public class MainActivity extends Activity {
                 .setMessage(R.string.delete_message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
-                    store.delete(id);
+                    if (!store.delete(id)) {
+                        Toast.makeText(this, R.string.delete_failed, Toast.LENGTH_LONG).show();
+                    }
                     refresh();
                 })
                 .show();

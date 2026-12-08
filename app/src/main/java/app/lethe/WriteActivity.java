@@ -16,14 +16,18 @@ import android.text.InputFilter;
 import android.text.Spanned;
 import android.text.TextWatcher;
 import android.util.TypedValue;
+import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.animation.DecelerateInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 import android.window.OnBackInvokedCallback;
 import android.window.OnBackInvokedDispatcher;
+
+import java.io.IOException;
 
 /**
  * Режим исчезающих слов.
@@ -50,11 +54,13 @@ public class WriteActivity extends Activity {
     private FrameLayout stage;
     private TextView current;
     private TextView counter;
+    private View retrySave;
+    private boolean dirty;
 
     /** Граница «запечатанного» текста: всё до неё уже исчезло и защищено от правок. */
     private int sealed;
 
-    private record FadeDraft(String text, int sealed) {}
+    private record FadeDraft(String text, int sealed, boolean dirty) {}
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable saveTask = () -> save();
@@ -78,6 +84,8 @@ public class WriteActivity extends Activity {
         stage = findViewById(R.id.stage);
         current = findViewById(R.id.current);
         counter = findViewById(R.id.counter);
+        retrySave = findViewById(R.id.retry_save);
+        retrySave.setOnClickListener(v -> save());
 
         FadeDraft draft = (FadeDraft) getLastNonConfigurationInstance();
         String prefix;
@@ -85,10 +93,17 @@ public class WriteActivity extends Activity {
             // При смене темы сохраняем границу между исчезнувшим и текущим словом.
             prefix = draft.text();
             sealed = draft.sealed();
+            dirty = draft.dirty();
             current.setText(prefix.substring(sealed).stripLeading());
         } else {
             // Если продолжаем существующую заметку — дописываем с новой строки.
-            prefix = store.exists(noteId) ? store.read(noteId) : "";
+            try {
+                prefix = fromNote || store.exists(noteId) ? store.read(noteId) : "";
+            } catch (IOException e) {
+                Toast.makeText(this, R.string.read_failed, Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            }
             if (!prefix.isEmpty() && !Character.isWhitespace(prefix.charAt(prefix.length() - 1))) {
                 prefix += "\n";
             }
@@ -114,6 +129,7 @@ public class WriteActivity extends Activity {
             }
         });
         updateCounter(prefix);
+        if (dirty) save();
 
         findViewById(R.id.done).setOnClickListener(v -> finishWriting());
         stage.setOnClickListener(v -> showKeyboard());
@@ -133,7 +149,7 @@ public class WriteActivity extends Activity {
 
     @Override
     public Object onRetainNonConfigurationInstance() {
-        return new FadeDraft(input.getText().toString(), sealed);
+        return new FadeDraft(input.getText().toString(), sealed, dirty);
     }
 
     @Override
@@ -181,6 +197,7 @@ public class WriteActivity extends Activity {
     }
 
     private void onInputChanged(Editable s) {
+        dirty = true;
         String full = s.toString();
         int n = full.length();
         if (sealed > n) sealed = n;
@@ -268,21 +285,19 @@ public class WriteActivity extends Activity {
 
     // ------------------------------------------------------- сохранение/выход
 
-    /** Сохраняет запись. Возвращает false, если она пустая (пустые не храним). */
     private boolean save() {
+        if (!dirty) return true;
         String text = Ui.trimEnd(input.getText().toString());
-        if (text.trim().isEmpty()) {
-            if (store.exists(noteId)) store.delete(noteId);
-            return false;
-        }
-        store.write(noteId, text);
-        return true;
+        boolean saved = text.trim().isEmpty() ? store.delete(noteId) : store.write(noteId, text);
+        dirty = !saved;
+        retrySave.setVisibility(saved ? View.GONE : View.VISIBLE);
+        return saved;
     }
 
     private void finishWriting() {
         handler.removeCallbacks(saveTask);
-        boolean hasText = save();
-        if (hasText && !fromNote) {
+        if (!save()) return;
+        if (!fromNote && store.exists(noteId)) {
             startActivity(new Intent(this, NoteActivity.class)
                     .putExtra(NoteActivity.EXTRA_ID, noteId));
         }

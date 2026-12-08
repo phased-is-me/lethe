@@ -3,9 +3,12 @@ package app.lethe;
 import android.content.Context;
 
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -33,10 +36,6 @@ final class NoteStore {
 
     NoteStore(Context context) {
         dir = new File(context.getFilesDir(), "notes");
-        if (!dir.exists()) {
-            //noinspection ResultOfMethodCallIgnored
-            dir.mkdirs();
-        }
     }
 
     private File file(long id) {
@@ -51,35 +50,41 @@ final class NoteStore {
         return file(id).lastModified();
     }
 
-    String read(long id) {
-        File f = file(id);
-        if (!f.isFile()) return "";
-        try {
-            return new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8);
-        } catch (IOException e) {
-            return "";
-        }
+    String read(long id) throws IOException {
+        return new String(Files.readAllBytes(file(id).toPath()), StandardCharsets.UTF_8);
     }
 
     /** Атомарная запись: сначала во временный файл, потом переименование. */
-    void write(long id, String text) {
-        File target = file(id);
-        File tmp = new File(dir, id + ".tmp");
+    boolean write(long id, String text) {
+        Path tmp = null;
         try {
-            Files.write(tmp.toPath(), text.getBytes(StandardCharsets.UTF_8));
-            if (!tmp.renameTo(target)) {
-                Files.write(target.toPath(), text.getBytes(StandardCharsets.UTF_8));
-                //noinspection ResultOfMethodCallIgnored
-                tmp.delete();
+            Files.createDirectories(dir.toPath());
+            tmp = Files.createTempFile(dir.toPath(), id + "-", ".tmp");
+            try (FileOutputStream stream = new FileOutputStream(tmp.toFile())) {
+                stream.write(text.getBytes(StandardCharsets.UTF_8));
+                stream.getFD().sync();
             }
-        } catch (IOException ignored) {
-            // Нечего сделать разумного: место кончилось или память недоступна.
+            Files.move(tmp, file(id).toPath(), StandardCopyOption.ATOMIC_MOVE,
+                    StandardCopyOption.REPLACE_EXISTING);
+            return true;
+        } catch (IOException e) {
+            return false;
+        } finally {
+            if (tmp != null) {
+                // A leftover temporary file is never treated as a note.
+                //noinspection ResultOfMethodCallIgnored
+                tmp.toFile().delete();
+            }
         }
     }
 
-    void delete(long id) {
-        //noinspection ResultOfMethodCallIgnored
-        file(id).delete();
+    boolean delete(long id) {
+        try {
+            Files.deleteIfExists(file(id).toPath());
+            return true;
+        } catch (IOException e) {
+            return false;
+        }
     }
 
     /** Все заметки, новые сверху. */
@@ -96,7 +101,13 @@ final class NoteStore {
             } catch (NumberFormatException e) {
                 continue;
             }
-            notes.add(new Note(id, f.lastModified(), read(id)));
+            String preview;
+            try {
+                preview = read(id);
+            } catch (IOException e) {
+                preview = null;
+            }
+            notes.add(new Note(id, f.lastModified(), preview));
         }
         Collections.sort(notes, (a, b) -> Long.compare(b.id, a.id));
         return notes;

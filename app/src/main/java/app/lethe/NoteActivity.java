@@ -13,9 +13,14 @@ import android.os.Looper;
 import android.os.PersistableBundle;
 import android.text.Editable;
 import android.text.TextWatcher;
+import android.view.View;
 import android.view.WindowInsets;
 import android.widget.EditText;
 import android.widget.TextView;
+import android.widget.Toast;
+import android.window.OnBackInvokedDispatcher;
+
+import java.io.IOException;
 
 /** Обычная заметка: весь текст целиком, можно править, делиться, удалять. */
 public class NoteActivity extends Activity {
@@ -26,6 +31,7 @@ public class NoteActivity extends Activity {
     private long noteId;
     private EditText editor;
     private TextView meta;
+    private View retrySave;
 
     private boolean loading;
     private boolean dirty;
@@ -51,6 +57,8 @@ public class NoteActivity extends Activity {
 
         editor = findViewById(R.id.editor);
         meta = findViewById(R.id.meta);
+        retrySave = findViewById(R.id.retry_save);
+        retrySave.setOnClickListener(v -> save());
 
         editor.addTextChangedListener(new TextWatcher() {
             @Override
@@ -71,9 +79,15 @@ public class NoteActivity extends Activity {
             }
         });
 
-        findViewById(R.id.back).setOnClickListener(v -> finish());
+        findViewById(R.id.back).setOnClickListener(v -> leaveNote());
+        getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::leaveNote);
         findViewById(R.id.hide).setOnClickListener(v -> {
-            save();
+            if (!save()) return;
+            if (!store.exists(noteId)) {
+                finish();
+                return;
+            }
             startActivity(new Intent(this, WriteActivity.class)
                     .putExtra(WriteActivity.EXTRA_ID, noteId)
                     .putExtra(WriteActivity.EXTRA_FROM_NOTE, true));
@@ -94,6 +108,10 @@ public class NoteActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (dirty) {
+            save();
+            return;
+        }
         if (!store.exists(noteId)) {
             finish();
             return;
@@ -102,9 +120,15 @@ public class NoteActivity extends Activity {
         long modified = store.modified(noteId);
         if (modified != loadedModified) {
             loading = true;
-            editor.setText(store.read(noteId));
-            loading = false;
-            dirty = false;
+            try {
+                editor.setText(store.read(noteId));
+            } catch (IOException e) {
+                Toast.makeText(this, R.string.read_failed, Toast.LENGTH_LONG).show();
+                finish();
+                return;
+            } finally {
+                loading = false;
+            }
             loadedModified = modified;
         }
         updateMeta();
@@ -117,16 +141,35 @@ public class NoteActivity extends Activity {
         save();
     }
 
-    private void save() {
-        if (!dirty || deleted) return;
+    @Override
+    protected void onSaveInstanceState(Bundle state) {
+        super.onSaveInstanceState(state);
+        state.putBoolean("unsaved", dirty);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(Bundle state) {
+        loading = true;
+        super.onRestoreInstanceState(state);
+        loading = false;
+        dirty = state.getBoolean("unsaved");
+        updateMeta();
+    }
+
+    private void leaveNote() {
+        if (save()) finish();
+    }
+
+    private boolean save() {
+        if (!dirty || deleted) return true;
         String text = editor.getText().toString();
-        if (text.trim().isEmpty()) {
-            store.delete(noteId);
-        } else {
-            store.write(noteId, text);
+        boolean saved = text.trim().isEmpty() ? store.delete(noteId) : store.write(noteId, text);
+        retrySave.setVisibility(saved ? View.GONE : View.VISIBLE);
+        if (saved) {
             loadedModified = store.modified(noteId);
+            dirty = false;
         }
-        dirty = false;
+        return saved;
     }
 
     private void updateMeta() {
@@ -156,10 +199,13 @@ public class NoteActivity extends Activity {
                 .setMessage(R.string.delete_message)
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.delete, (dialog, which) -> {
-                    deleted = true;
-                    handler.removeCallbacks(saveTask);
-                    store.delete(noteId);
-                    finish();
+                    if (store.delete(noteId)) {
+                        deleted = true;
+                        handler.removeCallbacks(saveTask);
+                        finish();
+                    } else {
+                        Toast.makeText(this, R.string.delete_failed, Toast.LENGTH_LONG).show();
+                    }
                 })
                 .show();
     }

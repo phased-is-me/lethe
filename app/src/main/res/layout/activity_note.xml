@@ -81,6 +81,8 @@
             android:tint="@color/ink" />
     </LinearLayout>
 
+    <include layout="@layout/retry_save" />
+
     <TextView
         android:id="@+id/meta"
         android:layout_width="match_parent"

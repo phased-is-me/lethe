@@ -61,7 +61,9 @@
             android:textSize="14sp" />
     </LinearLayout>
 
-    <!-- Белое полотно. Тап по нему снова открывает клавиатуру. -->
+    <include layout="@layout/retry_save" />
+
+    <!-- Тап по полотну снова открывает клавиатуру. -->
     <FrameLayout
         android:id="@+id/stage"
         android:layout_width="match_parent"

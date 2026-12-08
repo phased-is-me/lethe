@@ -18,6 +18,9 @@
     <string name="delete_title">Delete this note?</string>
     <string name="delete_message">This can’t be undone.</string>
     <string name="note_hint">Note text</string>
+    <string name="retry_save">Couldn’t save. Tap to retry.</string>
+    <string name="read_failed">Couldn’t read this note.</string>
+    <string name="delete_failed">Couldn’t delete this note. Try again.</string>
 
     <string name="shortcut_write">New entry</string>
     <string name="shortcut_write_long">New hidden entry</string>
