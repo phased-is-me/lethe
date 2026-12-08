@@ -3,6 +3,8 @@
 *Lethe is the river of forgetfulness in the Greek underworld. Words dissolve on screen as if in
 its waters, yet remain whole in the note.*
 
+![Lethe demo showing words being typed and fading after a space](docs/fade-mode.gif)
+
 A minimalist note-taking app for Android. In fade mode, only the word you are typing is visible:
 after a space, it fades away. The full text appears once you leave the mode.
 
