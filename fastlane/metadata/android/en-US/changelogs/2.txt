@@ -1,0 +1,3 @@
+Lethe now follows your system theme. Copy an entire note with one tap from the editor.
+
+If a save fails, you can retry with your edits still on screen. Notes can transfer directly to a new Android phone and are excluded from Android cloud backups.

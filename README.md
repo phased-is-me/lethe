@@ -21,15 +21,17 @@ after a space, it fades away. The full text appears once you leave the mode.
 ## Privacy
 
 - Faded words cannot be deleted or changed, and the cursor cannot be moved back.
-- The keyboard receives `IME_FLAG_NO_PERSONALIZED_LEARNING`, so input is not used to train it.
+- Lethe asks the keyboard to turn off personalized learning while you type.
 - Screen content is hidden in the Recents view.
+- Android can transfer notes directly to a new Android device. Notes are excluded from Android cloud backups.
 - The app does not use the network and requests no permissions.
 
 ## Storage
 
 Each note is stored as a UTF-8 text file in the app's internal storage:
 `files/notes/<timestamp>.txt`, where `timestamp` is the creation time in milliseconds.
-Changes are saved automatically.
+Changes are saved automatically. If a save fails, the editor keeps your changes on screen
+and offers a retry. The previous saved copy stays intact.
 
 ## Building
 
