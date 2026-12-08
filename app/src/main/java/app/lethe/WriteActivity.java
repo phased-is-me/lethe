@@ -54,6 +54,8 @@ public class WriteActivity extends Activity {
     /** Граница «запечатанного» текста: всё до неё уже исчезло и защищено от правок. */
     private int sealed;
 
+    private record FadeDraft(String text, int sealed) {}
+
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable saveTask = () -> save();
     private final OnBackInvokedCallback backCallback = () -> finishWriting();
@@ -77,16 +79,24 @@ public class WriteActivity extends Activity {
         current = findViewById(R.id.current);
         counter = findViewById(R.id.counter);
 
-        // Если продолжаем существующую заметку — дописываем с новой строки.
-        String existing = store.exists(noteId) ? store.read(noteId) : "";
-        String prefix = existing;
-        if (!prefix.isEmpty() && !Character.isWhitespace(prefix.charAt(prefix.length() - 1))) {
-            prefix = prefix + "\n";
+        FadeDraft draft = (FadeDraft) getLastNonConfigurationInstance();
+        String prefix;
+        if (draft != null) {
+            // При смене темы сохраняем границу между исчезнувшим и текущим словом.
+            prefix = draft.text();
+            sealed = draft.sealed();
+            current.setText(prefix.substring(sealed).stripLeading());
+        } else {
+            // Если продолжаем существующую заметку — дописываем с новой строки.
+            prefix = store.exists(noteId) ? store.read(noteId) : "";
+            if (!prefix.isEmpty() && !Character.isWhitespace(prefix.charAt(prefix.length() - 1))) {
+                prefix += "\n";
+            }
+            sealed = prefix.length();
         }
         input.setText(prefix);
-        sealed = prefix.length();
-        input.setSelection(sealed);
-        if (!existing.isEmpty()) current.setHint(null);
+        input.setSelection(prefix.length());
+        if (!prefix.isEmpty()) current.setHint(null);
 
         input.setFilters(new InputFilter[]{this::guard});
         input.addTextChangedListener(new TextWatcher() {
@@ -119,6 +129,11 @@ public class WriteActivity extends Activity {
 
         getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
                 OnBackInvokedDispatcher.PRIORITY_DEFAULT, backCallback);
+    }
+
+    @Override
+    public Object onRetainNonConfigurationInstance() {
+        return new FadeDraft(input.getText().toString(), sealed);
     }
 
     @Override

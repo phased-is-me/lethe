@@ -29,7 +29,7 @@
         <!-- Режим исчезающих слов. Экран всегда вертикальный. -->
         <activity
             android:name=".WriteActivity"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|uiMode|fontScale|density|locale|layoutDirection"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboard|keyboardHidden|navigation|fontScale|density|locale|layoutDirection"
             android:exported="true"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.Lethe.Write"

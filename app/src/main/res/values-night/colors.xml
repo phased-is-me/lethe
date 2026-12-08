@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink">#F4F2F8</color>
+    <color name="ink_soft">#BCB9C6</color>
+    <color name="ink_faint">#9E9BA9</color>
+
+    <color name="bg_top">#18171E</color>
+    <color name="bg_bottom">#13151A</color>
+    <color name="canvas">#151419</color>
+    <color name="scrim_start">#F218171E</color>
+    <color name="scrim_end">#0018171E</color>
+
+    <color name="glass">#DE292930</color>
+    <color name="glass_stroke">#FF42414B</color>
+    <color name="pill_light">#302F37</color>
+    <color name="pill_dark">#ECEAF2</color>
+    <color name="ripple_dark">#26FFFFFF</color>
+    <color name="ripple_light">#20000000</color>
+    <color name="selection">#668E83B6</color>
+</resources>

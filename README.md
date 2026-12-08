@@ -10,8 +10,9 @@ after a space, it fades away. The full text appears once you leave the mode.
 
 ## Features
 
-- Fade mode. The screen is split between a white canvas and the keyboard; finished words fade away and can no longer be edited.
-- Note editor with the full text, plus Share and Delete actions.
+- Fade mode shows one word at a time above the keyboard. Finished words fade away and can no longer be edited.
+- The note list, editor and fade mode follow the system light or dark theme.
+- Copy the full note in one tap, share it as plain text, or delete it from the editor.
 - Continue writing in fade mode from any open note.
 - Note list with creation date and time.
 - "New entry" shortcut on a long press of the app icon.
