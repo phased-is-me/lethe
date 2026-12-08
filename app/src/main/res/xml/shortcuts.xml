@@ -8,12 +8,8 @@
         android:shortcutLongLabel="@string/shortcut_write_long"
         android:shortcutShortLabel="@string/shortcut_write">
         <intent
-            android:action="android.intent.action.MAIN"
+            android:action="app.lethe.action.NEW_ENTRY"
             android:targetClass="app.lethe.MainActivity"
-            android:targetPackage="app.lethe" />
-        <intent
-            android:action="android.intent.action.VIEW"
-            android:targetClass="app.lethe.WriteActivity"
             android:targetPackage="app.lethe" />
     </shortcut>
 </shortcuts>
