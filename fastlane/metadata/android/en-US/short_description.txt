@@ -1,0 +1,1 @@
+Write notes with a fade mode that hides completed words

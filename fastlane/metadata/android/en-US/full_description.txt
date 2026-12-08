@@ -1,0 +1,5 @@
+Lethe is a minimalist Android notebook with a fade mode for writing one word at a time. When you type a space or a line break, the completed word fades out. Tap Done to open the full note.
+
+Notes save automatically. Edit the full text, share it as plain text, or return to fade mode to keep writing. The note list shows when each note was created. Long-press the app icon to start a new note.
+
+Lethe works offline and requests no Android permissions.
