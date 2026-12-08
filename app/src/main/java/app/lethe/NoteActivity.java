@@ -2,11 +2,15 @@ package app.lethe;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
+import android.content.ClipDescription;
+import android.content.ClipboardManager;
 import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.PersistableBundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.WindowInsets;
@@ -74,6 +78,7 @@ public class NoteActivity extends Activity {
                     .putExtra(WriteActivity.EXTRA_ID, noteId)
                     .putExtra(WriteActivity.EXTRA_FROM_NOTE, true));
         });
+        findViewById(R.id.copy).setOnClickListener(v -> copyNote());
         findViewById(R.id.share).setOnClickListener(v -> share());
         findViewById(R.id.delete).setOnClickListener(v -> confirmDelete());
 
@@ -126,6 +131,15 @@ public class NoteActivity extends Activity {
 
     private void updateMeta() {
         meta.setText(Ui.formatWhen(noteId) + "  ·  " + Ui.words(Ui.countWords(editor.getText())));
+    }
+
+    private void copyNote() {
+        if (editor.length() == 0) return;
+        ClipData clip = ClipData.newPlainText(getString(R.string.app_name), editor.getText().toString());
+        PersistableBundle extras = new PersistableBundle();
+        extras.putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true);
+        clip.getDescription().setExtras(extras);
+        getSystemService(ClipboardManager.class).setPrimaryClip(clip);
     }
 
     private void share() {

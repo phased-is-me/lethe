@@ -44,6 +44,19 @@
             android:tint="@color/ink" />
 
         <ImageButton
+            android:id="@+id/copy"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_circle"
+            android:contentDescription="@string/copy_note"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_copy"
+            android:tint="@color/ink"
+            android:tooltipText="@string/copy_note" />
+
+        <ImageButton
             android:id="@+id/share"
             android:layout_width="46dp"
             android:layout_height="46dp"

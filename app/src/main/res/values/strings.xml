@@ -11,6 +11,7 @@
 
     <string name="back">Back</string>
     <string name="continue_hidden">Continue in fade mode</string>
+    <string name="copy_note">Copy note</string>
     <string name="share">Share</string>
     <string name="delete">Delete</string>
     <string name="cancel">Cancel</string>
